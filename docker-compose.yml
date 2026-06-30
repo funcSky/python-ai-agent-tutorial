@@ -1,0 +1,57 @@
+# ============================================================
+# Agent Score - Docker Compose 编排
+# 包含 FastAPI 服务和可选的 ChromaDB 向量数据库
+# ============================================================
+
+version: "3.9"
+
+services:
+  # ── FastAPI 客服 Agent ──────────────────────────────────────
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: agent-score-app
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      # 以下变量可在此覆盖 .env 中的值
+      # DEEPSEEK_API_KEY: your-key-here
+      # DEEPSEEK_BASE_URL: https://api.deepseek.com
+      # DEEPSEEK_MODEL: deepseek-chat
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - agent-network
+
+  # ── ChromaDB 向量数据库（用于 RAG，可选启用）───────────────
+  # 如需启用，取消下方注释：
+  # chromadb:
+  #   image: chromadb/chroma:latest
+  #   container_name: agent-score-chromadb
+  #   ports:
+  #     - "8001:8000"
+  #   volumes:
+  #     - chroma_data:/chroma/chroma
+  #   environment:
+  #     - IS_PERSISTENT=TRUE
+  #     - PERSIST_DIRECTORY=/chroma/chroma
+  #     - ANONYMIZED_TELEMETRY=FALSE
+  #   restart: unless-stopped
+  #   networks:
+  #     - agent-network
+
+networks:
+  agent-network:
+    driver: bridge
+
+# volumes:
+#   chroma_data:
